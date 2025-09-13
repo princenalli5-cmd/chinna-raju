@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusBot - AI Assistant</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #0d1421;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(120, 198, 121, 0.3) 0%, transparent 50%);
+            z-index: -1;
+        }
+
+        .app-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .chat-wrapper {
+            width: 480px;
+            max-width: 100%;
+            height: 700px;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow: 
+                0 20px 25px -5px rgba(0, 0, 0, 0.3),
+                0 10px 10px -5px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header-section {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            padding: 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .bot-avatar {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #10b981, #06d6a0);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 24px;
+            animation: pulse-avatar 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse-avatar {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .header-subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 12px;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .messages-container {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            background: rgba(30, 41, 59, 0.3);
+        }
+
+        .messages-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .messages-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        .message-item {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            opacity: 0;
+            animation: slideUp 0.4s ease-out forwards;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-item.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .message-avatar.bot {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        }
+
+        .message-avatar.user {
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+        }
+
+        .message-bubble {
+            max-width: 75%;
+            padding: 16px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+
+        .message-bubble.bot {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-bottom-left-radius: 6px;
+        }
+
+        .message-bubble.user {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-bottom-right-radius: 6px;
+        }
+
+        .typing-animation {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .typing-bubble {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            padding: 16px 20px;
+            border-radius: 20px;
+            border-bottom-left-radius: 6px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #6366f1;
+            border-radius: 50%;
+            animation: typing-bounce 1.4s ease-in-out infinite both;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typing-bounce {
+            0%, 80%, 100% {
+                transform: scale(0);
+            }
+            40% {
+                transform: scale(1);
+            }
+        }
+
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 16px 0;
+        }
+
+        .quick-action-btn {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #a5b4fc;
+            padding: 8px 16px;
+            border-radius: 16px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .quick-action-btn:hover {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: rgba(99, 102, 241, 0.5);
+            color: #c7d2fe;
+            transform: translateY(-2px);
+        }
+
+        .input-section {
+            padding: 24px;
+            background: rgba(15, 23, 42, 0.9);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .input-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 4px;
+        }
+
+        .message-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #ffffff;
+            font-size: 14px;
+            padding: 16px 20px;
+            font-family: inherit;
+        }
+
+        .message-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .send-button {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 20px;
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .welcome-card {
+            background: rgba(99, 102, 241, 0.05);
+            border: 1px solid rgba(99, 102, 241, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .welcome-icon {
+            font-size: 32px;
+            margin-bottom: 16px;
+        }
+
+        .welcome-text {
+            font-size: 16px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .welcome-subtext {
+            font-size: 14px;
+            opacity: 0.7;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                padding: 10px;
+            }
+            
+            .chat-wrapper {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="background"></div>
+    
+    <div class="app-container">
+        <div class="chat-wrapper">
+            <div class="header-section">
+                <div class="header-content">
+                    <div class="bot-avatar">🤖</div>
+                    <div class="header-title">CampusBot AI</div>
+                    <div class="header-subtitle">Your intelligent campus companion</div>
+                    <div class="status-bar">
+                        <div class="status-dot"></div>
+                        <span>Online & Ready to Help</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="messages-container" id="messagesContainer">
+                <div class="welcome-card">
+                    <div class="welcome-icon">🎓</div>
+                    <div class="welcome-text">Welcome to CampusBot!</div>
+                    <div class="welcome-subtext">
+                        I'm your AI-powered campus assistant. Ask me about schedules, facilities, dining options, library services, or administrative procedures.
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <div class="quick-action-btn" onclick="quickQuery('What are today\'s class schedules?')">📅 Class Schedules</div>
+                    <div class="quick-action-btn" onclick="quickQuery('Show me campus facilities')">🏢 Campus Facilities</div>
+                    <div class="quick-action-btn" onclick="quickQuery('Where can I find food on campus?')">🍽️ Dining Options</div>
+                    <div class="quick-action-btn" onclick="quickQuery('Tell me about library services')">📚 Library Info</div>
+                    <div class="quick-action-btn" onclick="quickQuery('How do I contact administration?')">📞 Admin Help</div>
+                    <div class="quick-action-btn" onclick="quickQuery('Campus emergency contacts')">🚨 Emergency</div>
+                </div>
+            </div>
+
+            <div class="typing-animation" id="typingAnimation">
+                <div class="message-avatar bot">🤖</div>
+                <div class="typing-bubble">
+                    <div class="typing-dots">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-section">
+                <div class="input-container">
+                    <input 
+                        type="text" 
+                        class="message-input" 
+                        id="messageInput" 
+                        placeholder="Ask me anything about campus life..."
+                        autocomplete="off"
+                    />
+                    <button class="send-button" id="sendButton" onclick="sendMessage()">➤</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const messagesContainer = document.getElementById('messagesContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const typingAnimation = document.getElementById('typingAnimation');
+
+        // Comprehensive campus knowledge base
+        const campusKnowledge = {
+            schedules: {
+                patterns: ['schedule', 'class', 'time', 'timing', 'when', 'hours', 'timetable', 'period'],
+                responses: [
+                    {
+                        text: "📅 **Current Class Schedule**\n\n🌅 **Morning Sessions**\n• Period 1: 8:00 AM - 8:50 AM\n• Period 2: 9:00 AM - 9:50 AM\n• Break: 9:50 AM - 10:10 AM\n• Period 3: 10:10 AM - 11:00 AM\n• Period 4: 11:00 AM - 11:50 AM\n\n🌞 **Afternoon Sessions**\n• Lunch: 12:00 PM - 1:00 PM\n• Period 5: 1:00 PM - 1:50 PM\n• Period 6: 2:00 PM - 2:50 PM\n• Period 7: 3:00 PM - 3:50 PM\n\n🌙 **Evening Classes**\n• Available 6:00 PM - 9:00 PM\n• Saturday classes: 9:00 AM - 2:00 PM"
+                    }
+                ]
+            },
+            facilities: {
+                patterns: ['facility', 'facilities', 'building', 'gym', 'lab', 'auditorium', 'sports', 'infrastructure'],
+                responses: [
+                    {
+                        text: "🏢 **Campus Facilities Overview**\n\n🔬 **Academic Buildings**\n• Science Labs (A-Block): Chemistry, Physics, Biology\n• Computer Centers (B-Block): 300+ workstations\n• Engineering Labs (C-Block): Mechanical, Electrical\n• Library (D-Block): 5 floors, 500,000+ books\n\n🏃‍♂️ **Recreation & Sports**\n• Modern Gymnasium (2000 sq ft)\n• Swimming Pool (Olympic size)\n• Tennis & Basketball Courts\n• Football & Cricket Fields\n• Fitness Center (24/7 access)\n\n🎭 **Cultural Spaces**\n• Main Auditorium (800 seats)\n• Music & Arts Studios\n• Conference Halls (5 rooms)\n• Student Activity Center"
+                    }
+                ]
+            },
+            dining: {
+                patterns: ['food', 'dining', 'canteen', 'cafeteria', 'restaurant', 'eat', 'meal', 'lunch', 'breakfast', 'dinner'],
+                responses: [
+                    {
+                        text: "🍽️ **Campus Dining Guide**\n\n🍕 **Main Cafeteria**\n• Hours: 6:00 AM - 10:00 PM daily\n• Multi-cuisine options\n• Breakfast, lunch, dinner buffets\n• Special diet accommodations\n\n☕ **Coffee Corners**\n• Central Coffee Bar (24/7)\n• Library Café (7 AM - 11 PM)\n• Quick snacks & beverages\n\n🌱 **Healthy Options**\n• Fresh Juice Bar\n• Salad & Sandwich Station\n• Vegan & Vegetarian Corner\n• Organic Food Section\n\n💰 **Meal Plans**\n• Daily: $12 (unlimited access)\n• Weekly: $75 (save $9!)\n• Monthly: $280 (save $80!)\n• Semester: $1000 (save $440!)"
+                    }
+                ]
+            },
+            library: {
+                patterns: ['library', 'books', 'study', 'research', 'resources', 'database', 'reading'],
+                responses: [
+                    {
+                        text: "📚 **Library Services & Resources**\n\n📖 **Collections**\n• 500,000+ physical books\n• 50,000+ e-books and journals\n• Multimedia resources\n• Special collections & archives\n\n💻 **Digital Services**\n• Online databases (IEEE, ACM, etc.)\n• Research portal access\n• Citation management tools\n• Remote access available\n\n🎯 **Study Spaces**\n• Silent study areas (200+ seats)\n• Group study rooms (bookable online)\n• 24/7 study zones\n• PhD research carrels\n\n⏰ **Operating Hours**\n• Mon-Fri: 6:00 AM - 12:00 AM\n• Saturday: 8:00 AM - 10:00 PM\n• Sunday: 10:00 AM - 10:00 PM\n• 24/7 access during exams"
+                    }
+                ]
+            },
+            administration: {
+                patterns: ['admin', 'administration', 'office', 'enrollment', 'fees', 'transcript', 'certificate', 'registration'],
+                responses: [
+                    {
+                        text: "📋 **Administrative Services**\n\n🎓 **Student Services**\n• Enrollment & Registration\n• Transcript requests\n• Degree certificates\n• ID card services\n• Transfer credits\n\n💳 **Financial Services**\n• Fee payments (online/offline)\n• Scholarship applications\n• Financial aid counseling\n• Payment plan options\n• Refund processing\n\n📞 **Contact Information**\n• Main Office: (555) 100-2000\n• Student Services: (555) 100-2001\n• Financial Aid: (555) 100-2002\n• Email: help@campus.edu\n\n⏰ **Office Hours**\n• Monday-Friday: 8:00 AM - 6:00 PM\n• Saturday: 9:00 AM - 2:00 PM\n• Online services: 24/7 available"
+                    }
+                ]
+            },
+            emergency: {
+                patterns: ['emergency', 'help', 'urgent', 'security', 'medical', 'safety', 'police'],
+                responses: [
+                    {
+                        text: "🚨 **Emergency Contacts & Safety**\n\n🚑 **Medical Emergency**\n• Campus Health Center: (555) 911-HELP\n• Emergency Response: Extension 911\n• Ambulance Service: Available 24/7\n\n🛡️ **Security Services**\n• Campus Security: (555) 100-SAFE\n• Emergency Hotline: Extension 999\n• Safety Escort Service: Extension 777\n\n🔥 **Fire & Safety**\n• Fire Department: Extension 911\n• Building Evacuation Procedures\n• Emergency Assembly Points marked\n\n⚠️ **Important Notes**\n• Emergency phones located every 100 yards\n• Mobile safety app available\n• 24/7 security patrol on campus\n• Well-lit walkways and parking areas"
+                    }
+                ]
+            },
+            events: {
+                patterns: ['event', 'activities', 'festival', 'competition', 'club', 'society', 'cultural'],
+                responses: [
+                    {
+                        text: "🎉 **Campus Events & Activities**\n\n🎭 **Cultural Events**\n• Annual Cultural Festival (March)\n• Music & Dance Competitions\n• Art Exhibitions\n• Drama Performances\n• Poetry & Literature Events\n\n🏆 **Sports & Competitions**\n• Inter-college tournaments\n• Annual Sports Meet\n• Marathon & Fun Runs\n• E-sports Championships\n\n🤝 **Clubs & Societies**\n• 50+ active student organizations\n• Academic & hobby clubs\n• Professional societies\n• Community service groups\n• Leadership development programs\n\n📅 **Upcoming Events**\n• Tech Symposium (Next Friday)\n• Career Fair (Month-end)\n• Green Campus Initiative (Ongoing)"
+                    }
+                ]
+            }
+        };
+
+        // Conversation context and personalization
+        let conversationHistory = [];
+        let userPreferences = {
+            hasAskedAbout: new Set(),
+            preferredTopics: [],
+            timeOfInteraction: new Date()
+        };
+
+        function addMessage(content, isUser = false) {
+            const messageItem = document.createElement('div');
+            messageItem.className = `message-item ${isUser ? 'user' : 'bot'}`;
+            
+            messageItem.innerHTML = `
+                <div class="message-avatar ${isUser ? 'user' : 'bot'}">
+                    ${isUser ? '👤' : '🤖'}
+                </div>
+                <div class="message-bubble ${isUser ? 'user' : 'bot'}">
+                    ${formatMessageContent(content)}
+                </div>
+            `;
+            
+            messagesContainer.appendChild(messageItem);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            
+            // Add to conversation history
+            conversationHistory.push({ content, isUser, timestamp: new Date() });
+        }
+
+        function formatMessageContent(content) {
+            return content
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/\n/g, '<br>')
+                .replace(/•/g, '&bullet;');
+        }
+
+        function showTyping() {
+            typingAnimation.style.display = 'flex';
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function hideTyping() {
+            typingAnimation.style.display = 'none';
+        }
+
+        function generateSmartResponse(userInput) {
+            const input = userInput.toLowerCase().trim();
+            
+            // Greeting responses with time awareness
+            const hour = new Date().getHours();
+            const greetings = ['hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening'];
+            if (greetings.some(greeting => input.includes(greeting))) {
+                let timeGreeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+                return `${timeGreeting}! 👋 I'm CampusBot, your AI assistant. I'm here to help you navigate campus life. What would you like to know about today?`;
+            }
+            
+            // Thank you responses
+            if (input.includes('thank') || input.includes('thanks')) {
+                const responses = [
+                    "You're very welcome! 😊 I'm always here to help with your campus questions.",
+                    "My pleasure! Is there anything else you'd like to know about campus?",
+                    "Glad I could help! Feel free to ask me anything else about campus life."
+                ];
+                return responses[Math.floor(Math.random() * responses.length)];
+            }
+            
+            // Smart topic matching with scoring
+            let bestMatch = null;
+            let highestScore = 0;
+            
+            for (const [topic, data] of Object.entries(campusKnowledge)) {
+                const score = data.patterns.reduce((acc, pattern) => {
+                    return acc + (input.includes(pattern) ? pattern.length : 0);
+                }, 0);
+                
+                if (score > highestScore) {
+                    highestScore = score;
+                    bestMatch = { topic, data };
+                }
+            }
+            
+            if (bestMatch && highestScore > 0) {
+                userPreferences.hasAskedAbout.add(bestMatch.topic);
+                const responses = bestMatch.data.responses;
+                return responses[Math.floor(Math.random() * responses.length)].text;
+            }
+            
+            // Contextual follow-up suggestions
+            const helpfulTopics = Object.keys(campusKnowledge)
+                .filter(topic => !userPreferences.hasAskedAbout.has(topic))
+                .slice(0, 3);
+            
+            return `🤔 I'd love to help with that! I specialize in campus information including:\n\n` +
+                   `📅 **Class Schedules** - Timings and academic calendar\n` +
+                   `🏢 **Campus Facilities** - Buildings, labs, sports complex\n` +
+                   `🍽️ **Dining Services** - Food options and meal plans\n` +
+                   `📚 **Library Resources** - Books, study spaces, databases\n` +
+                   `📋 **Administrative Help** - Enrollment, fees, certificates\n` +
+                   `🚨 **Emergency Services** - Safety contacts and procedures\n\n` +
+                   `Try asking about any of these topics, or be more specific about what you need! 💡`;
+        }
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message || sendButton.disabled) return;
+            
+            // Disable input during processing
+            sendButton.disabled = true;
+            messageInput.disabled = true;
+            
+            addMessage(message, true);
+            messageInput.value = '';
+            
+            showTyping();
+            
+            // Simulate AI processing time (1-2 seconds)
+            setTimeout(() => {
+                hideTyping();
+                const response = generateSmartResponse(message);
+                addMessage(response, false);
+                
+                // Re-enable input
+                sendButton.disabled = false;
+                messageInput.disabled = false;
+                messageInput.focus();
+            }, 1000 + Math.random() * 1000);
+        }
+
+        function quickQuery(query) {
+            messageInput.value = query;
+            sendMessage();
+        }
+
+        // Event listeners
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Auto-focus input
+        messageInput.focus();
+
+        // Welcome message after page load
+        setTimeout(() => {
+            addMessage("I'm ready to assist you with all your campus-related questions! 🚀 You can ask me about schedules, facilities, dining, library services, administrative procedures, or use the quick action buttons above.", false);
+        }, 1500);
+    </script>
+</body>
+</html>
